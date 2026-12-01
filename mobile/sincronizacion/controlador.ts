@@ -261,24 +261,26 @@ async function ejecutarControladorInterno():
     // 9. DIAGNÓSTICO SQLITE
     // ======================================
 
-    console.info(
-      '[Colmenares] DIAGNÓSTICO DE SINCRONIZACIÓN:',
-      {
-        usuarioSesion: sesion.usuario.id,
+    // Los diagnósticos detallados solo se emiten durante desarrollo.
+    // No registrar identificadores de usuario ni datos de sesión.
+    if (__DEV__) {
+      console.info(
+        '[Colmenares] DIAGNÓSTICO DE SINCRONIZACIÓN:',
+        {
+          inspecciones: {
+            total: inspecciones.length,
+            pendientes: pendientesInspecciones.length,
+          },
 
-        inspecciones: {
-          total: inspecciones.length,
-          pendientes: pendientesInspecciones.length,
-        },
+          tratamientos: {
+            total: tratamientos.length,
+            pendientes: pendientesTratamientos.length,
+          },
 
-        tratamientos: {
-          total: tratamientos.length,
-          pendientes: pendientesTratamientos.length,
-        },
-
-        totalPendientes,
-      }
-    );
+          totalPendientes,
+        }
+      );
+    }
 
     // ======================================
     // 10. COMPROBAR COLA VACÍA
@@ -366,17 +368,14 @@ async function ejecutarControladorInterno():
         resultadoInspecciones.errores =
           resultado.errores;
 
-      } catch (error) {
+      } catch {
 
         resultadoInspecciones.fallidas++;
 
+        // No conservar mensajes internos de excepciones en diagnósticos.
         resultadoInspecciones.errores.push({
           idLocal: 0,
-
-          mensaje:
-            error instanceof Error
-              ? error.message
-              : 'Error general al sincronizar inspecciones.',
+          mensaje: 'Error general al sincronizar inspecciones.',
         });
 
       }
@@ -414,17 +413,14 @@ async function ejecutarControladorInterno():
         resultadoTratamientos.errores =
           resultado.errores;
 
-      } catch (error) {
+      } catch {
 
         resultadoTratamientos.fallidas++;
 
+        // No conservar mensajes internos de excepciones en diagnósticos.
         resultadoTratamientos.errores.push({
           idLocal: 0,
-
-          mensaje:
-            error instanceof Error
-              ? error.message
-              : 'Error general al sincronizar tratamientos.',
+          mensaje: 'Error general al sincronizar tratamientos.',
         });
 
       }
@@ -455,13 +451,11 @@ async function ejecutarControladorInterno():
     // 16. MOSTRAR ERRORES
     // ======================================
 
-    if (errores.length > 0) {
-
+    if (errores.length > 0 && __DEV__) {
+      // No imprimir objetos de error, IDs locales ni respuestas del servidor.
       console.warn(
-        '[Colmenares] ERRORES DE SINCRONIZACIÓN:',
-        errores
+        '[Colmenares] Se detectaron errores durante la sincronización.'
       );
-
     }
 
     // ======================================
@@ -537,7 +531,7 @@ async function ejecutarControladorInterno():
     if (totalFallidas > 0) {
 
       mensaje +=
-        ` Se produjeron ${totalFallidas} errores. Revisa el registro de diagnóstico.`;
+        ` Se produjeron ${totalFallidas} errores. Vuelve a intentar la sincronización.`;
 
     }
 
@@ -561,26 +555,24 @@ async function ejecutarControladorInterno():
 
     };
 
-  } catch (error) {
+  } catch {
 
     // ======================================
     // 20. ERROR GENERAL
     // ======================================
 
-    console.error(
-      '[Colmenares] ERROR DEL CONTROLADOR:',
-      error
-    );
+    // Nunca imprimir el objeto de excepción: puede contener
+    // datos de la petición, respuestas o información de sesión.
+    if (__DEV__) {
+      console.error(
+        '[Colmenares] Falló la ejecución del controlador.'
+      );
+    }
 
     return {
-
       estado: 'ERROR',
-
       mensaje:
-        error instanceof Error
-          ? error.message
-          : 'Error desconocido del controlador.',
-
+        'No se pudo completar la sincronización. Intenta nuevamente.',
     };
 
   }
@@ -653,12 +645,14 @@ export function useControladorSincronizacion():
 
       if (!activo) return;
 
-      console.info(
-        '[Colmenares] Controlador:',
-        motivo,
-        resultado.estado,
-        resultado.mensaje
-      );
+      // Registrar solo el motivo y el estado, nunca mensajes internos.
+      if (__DEV__) {
+        console.info(
+          '[Colmenares] Controlador:',
+          motivo,
+          resultado.estado
+        );
+      }
 
     };
 

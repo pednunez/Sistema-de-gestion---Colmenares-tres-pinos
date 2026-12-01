@@ -1,6 +1,8 @@
 import * as SQLite from 'expo-sqlite';
 import * as Crypto from 'expo-crypto';
 
+import { leerSesionGuardada } from '../api/auth';
+
 // ==========================================
 // COLMENARES TRES PINOS
 // BASE DE DATOS DE INSPECCIONES
@@ -288,14 +290,40 @@ export async function anularInspeccionLocal(
     throw new Error('Identificador de inspección inválido.');
   }
 
+  const sesion = await leerSesionGuardada();
+  if (!sesion) {
+    throw new Error('Debes iniciar sesión para anular una inspección local.');
+  }
+
   const db = await obtenerBaseDeDatos();
+  const actual = await db.getFirstAsync<{
+    usuario_local_id: number | null;
+    estado: string;
+    servidor_id: number | null;
+  }>(
+    `SELECT usuario_local_id, estado, servidor_id
+     FROM inspecciones_locales
+     WHERE id = ?`,
+    [id]
+  );
+
+  if (!actual) {
+    throw new Error('La inspección no existe en el dispositivo.');
+  }
+
+  const esAdmin = sesion.usuario.rol === 'ADMIN';
+  if (!esAdmin && actual.usuario_local_id !== sesion.usuario.id) {
+    throw new Error('No puedes anular una inspección creada por otro usuario.');
+  }
+
   const resultado = await db.runAsync(
     `UPDATE inspecciones_locales
      SET estado = 'ANULADA'
      WHERE id = ?
        AND estado = 'PENDIENTE'
-       AND servidor_id IS NULL`,
-    [id]
+       AND servidor_id IS NULL
+       AND (usuario_local_id = ? OR ? = 1)`,
+    [id, sesion.usuario.id, esAdmin ? 1 : 0]
   );
 
   if (resultado.changes !== 1) {

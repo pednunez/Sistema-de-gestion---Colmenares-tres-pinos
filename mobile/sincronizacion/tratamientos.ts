@@ -187,10 +187,11 @@ async function prepararTratamiento(
       );
     }
 
-    if (inspeccion.usuario_local_id !== usuarioId) {
-      throw new Error(
-        'La inspección pertenece a otro usuario.'
-      );
+    // Las inspecciones son historial compartido entre apicultores.
+    // El tratamiento conserva como propietario al usuario que lo creó,
+    // pero puede referenciar una inspección válida de otro responsable.
+    if (inspeccion.estado === 'ANULADA') {
+      throw new Error('No se puede asociar un tratamiento a una inspección anulada.');
     }
 
     if (
@@ -484,10 +485,20 @@ export async function sincronizarTratamientosPendientes():
     // 7. INFORMAR RESULTADO
     // ----------------------------------------
 
-    console.info(
-      '[Colmenares] Sincronización de tratamientos:',
-      resultado
-    );
+    // Diagnóstico seguro únicamente en desarrollo.
+    // No registrar IDs locales ni mensajes de error en consola.
+    if (__DEV__) {
+      console.info(
+        '[Colmenares] Sincronización de tratamientos:',
+        {
+          revisadas: resultado.revisadas,
+          sincronizadas: resultado.sincronizadas,
+          fallidas: resultado.fallidas,
+          pendientesPorInspeccion:
+            resultado.pendientesPorInspeccion,
+        }
+      );
+    }
 
     return resultado;
 

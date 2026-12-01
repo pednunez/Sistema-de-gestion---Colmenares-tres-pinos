@@ -22,6 +22,14 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Colmenares Tres Pinos necesita la cámara para escanear los códigos QR de las colmenas.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
       "expo-sqlite",
       "expo-secure-store",
       "expo-status-bar",

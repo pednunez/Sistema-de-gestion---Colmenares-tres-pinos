@@ -181,7 +181,7 @@ export function obtenerColmenaPorQr(
   token: string
 ) {
   return solicitarAPI<ColmenaApi>(
-    `/colmenas/qr/${codigoQr}`,
+    `/colmenas/qr/${encodeURIComponent(codigoQr)}`,
     {
       method: 'GET',
       token,

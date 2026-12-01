@@ -46,6 +46,11 @@ export type TratamientoGuardado = {
   usuario_local_id: number | null;
 };
 
+type ContextoTratamiento = {
+  usuarioId: number;
+  esAdmin: boolean;
+};
+
 // Los tipos, productos y dosis se registran como texto libre, igual que en la web.
 
 const caracteresTexto =
@@ -361,7 +366,7 @@ function obtenerBD() {
 async function validarReferencias(
   db: SQLite.SQLiteDatabase,
   datos: DatosTratamiento
-): Promise<number> {
+): Promise<ContextoTratamiento> {
   const sesion = await leerSesionGuardada();
 
   if (!sesion) {
@@ -400,27 +405,33 @@ async function validarReferencias(
 
     const inspeccion = await db.getFirstAsync<{
       id: number;
+      estado: string;
     }>(
-      `SELECT id
+      `SELECT id, estado
        FROM inspecciones_locales
        WHERE id = ?
-         AND LOWER(codigo_qr) = ?
-         AND usuario_local_id = ?`,
+         AND LOWER(codigo_qr) = ?`,
       [
         datos.inspeccionLocalId,
         codigo,
-        sesion.usuario.id,
       ]
     );
 
     if (!inspeccion) {
       throw new Error(
-        'La inspección asociada no pertenece a esta colmena o usuario.'
+        'La inspección asociada no corresponde a esta colmena.'
       );
+    }
+
+    if (inspeccion.estado === 'ANULADA') {
+      throw new Error('No puedes asociar un tratamiento a una inspección anulada.');
     }
   }
 
-  return sesion.usuario.id;
+  return {
+    usuarioId: sesion.usuario.id,
+    esAdmin: sesion.usuario.rol === 'ADMIN',
+  };
 }
 
 // ==========================================
@@ -443,8 +454,9 @@ export async function guardarTratamientoLocal(
 
   const db = await obtenerBD();
 
-  const usuarioLocalId =
+  const contexto =
     await validarReferencias(db, datos);
+  const usuarioLocalId = contexto.usuarioId;
 
   const idCliente = crearIdCliente();
   const ahora = new Date().toISOString();
@@ -550,10 +562,11 @@ export async function actualizarTratamientoLocal(
     );
   }
 
-  const usuarioLocalId =
+  const contexto =
     await validarReferencias(db, datos);
+  const usuarioLocalId = contexto.usuarioId;
 
-  if (actual.usuario_local_id !== usuarioLocalId) {
+  if (!contexto.esAdmin && actual.usuario_local_id !== usuarioLocalId) {
     throw new Error(
       'Este tratamiento pertenece a otro usuario o no tiene propietario confirmado.'
     );
@@ -569,7 +582,7 @@ export async function actualizarTratamientoLocal(
          observaciones = ?,
          actualizado_local = ?
      WHERE id = ?
-       AND usuario_local_id = ?
+       AND (usuario_local_id = ? OR ? = 1)
        AND sincronizacion = 'PENDIENTE'
        AND estado IN ('PLANIFICADO','EN_CURSO')`,
     [
@@ -582,6 +595,7 @@ export async function actualizarTratamientoLocal(
       new Date().toISOString(),
       id,
       usuarioLocalId,
+      contexto.esAdmin ? 1 : 0,
     ]
   );
 
@@ -628,7 +642,7 @@ export async function cambiarEstadoTratamientoLocal(
 
   if (
     !sesion ||
-    actual.usuario_local_id !== sesion.usuario.id
+    (actual.usuario_local_id !== sesion.usuario.id && sesion.usuario.rol !== 'ADMIN')
   ) {
     throw new Error(
       'No puedes modificar un tratamiento de otro usuario.'
@@ -661,7 +675,7 @@ export async function cambiarEstadoTratamientoLocal(
          fecha_fin = ?,
          actualizado_local = ?
      WHERE id = ?
-       AND usuario_local_id = ?
+       AND (usuario_local_id = ? OR ? = 1)
        AND sincronizacion = 'PENDIENTE'
        AND estado IN ('PLANIFICADO','EN_CURSO')`,
     [
@@ -670,6 +684,7 @@ export async function cambiarEstadoTratamientoLocal(
       new Date().toISOString(),
       id,
       sesion.usuario.id,
+      sesion.usuario.rol === 'ADMIN' ? 1 : 0,
     ]
   );
 

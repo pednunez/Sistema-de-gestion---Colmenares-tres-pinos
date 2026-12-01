@@ -1,3 +1,4 @@
+
 import * as Crypto from 'expo-crypto';
 
 import {
@@ -41,11 +42,32 @@ function obtenerDetalle(datos: unknown): string | null {
 
   const detalle = (datos as { detail: unknown }).detail;
 
-  if (typeof detalle === 'string') {
-    return detalle;
+  return typeof detalle === 'string'
+    ? detalle
+    : null;
+}
+
+// ============================================
+// HUELLA SEGURA DEL TOKEN
+// ============================================
+
+async function obtenerHuellaToken(
+  token?: string
+): Promise<string> {
+  if (!token) {
+    return 'sin-token';
   }
 
-  return null;
+  try {
+    return await Crypto.digestStringAsync(
+      Crypto.CryptoDigestAlgorithm.SHA256,
+      token
+    );
+  } catch {
+    // Si no es posible calcular la huella,
+    // se desactiva la coalescencia para esta petición.
+    return `sin-coalescencia-${Crypto.randomUUID()}`;
+  }
 }
 
 // ============================================
@@ -67,12 +89,10 @@ async function ejecutarSolicitudAPI<T>(
     'X-Correlation-ID': Crypto.randomUUID(),
   };
 
-  // Enviar datos JSON cuando corresponda.
   if (opciones.body !== undefined) {
     headers['Content-Type'] = 'application/json';
   }
 
-  // Incluir autenticación cuando exista un token.
   if (opciones.token) {
     headers.Authorization = `Bearer ${opciones.token}`;
   }
@@ -164,39 +184,50 @@ async function ejecutarSolicitudAPI<T>(
 // ============================================
 // COALESCENCIA DE CONSULTAS GET SIMULTÁNEAS
 // ============================================
-//
-// Si dos pantallas solicitan exactamente el mismo recurso al mismo tiempo,
-// comparten una única petición de red. No se guarda una caché persistente:
-// la siguiente consulta posterior vuelve a consultar FastAPI y obtiene datos
-// actuales. Las escrituras POST/PATCH/PUT/DELETE nunca se agrupan.
-const solicitudesGetEnCurso = new Map<string, Promise<unknown>>();
 
-export function solicitarAPI<T>(
+const solicitudesGetEnCurso =
+  new Map<string, Promise<unknown>>();
+
+export async function solicitarAPI<T>(
   ruta: string,
   opciones: OpcionesPeticion = {}
 ): Promise<T> {
   const metodo = opciones.method ?? 'GET';
 
+  // Las escrituras nunca se agrupan.
   if (metodo !== 'GET') {
     return ejecutarSolicitudAPI<T>(ruta, opciones);
   }
 
-  const clave = `${API_BASE_URL}${ruta}::${opciones.token ?? ''}`;
+  const huellaToken = await obtenerHuellaToken(
+    opciones.token
+  );
+
+  const clave =
+    `${API_BASE_URL}${ruta}::${huellaToken}`;
+
   const existente = solicitudesGetEnCurso.get(clave);
 
   if (existente) {
     return existente as Promise<T>;
   }
 
-  const solicitud = ejecutarSolicitudAPI<T>(ruta, opciones);
+  const solicitud = ejecutarSolicitudAPI<T>(
+    ruta,
+    opciones
+  );
+
   solicitudesGetEnCurso.set(clave, solicitud);
 
   const limpiar = () => {
-    if (solicitudesGetEnCurso.get(clave) === solicitud) {
+    if (
+      solicitudesGetEnCurso.get(clave) === solicitud
+    ) {
       solicitudesGetEnCurso.delete(clave);
     }
   };
 
   void solicitud.then(limpiar, limpiar);
+
   return solicitud;
 }
