@@ -31,6 +31,7 @@
 - [Problema y solución](#problema-y-solución)
 - [Funcionalidades](#funcionalidades)
 - [Roles de usuario](#roles-de-usuario)
+- [Metodología](#metodología)
 - [Arquitectura](#arquitectura)
 - [Tecnologías](#tecnologías)
 - [Estructura del repositorio](#estructura-del-repositorio)
@@ -39,7 +40,7 @@
 - [Pruebas](#pruebas)
 - [Despliegue](#despliegue)
 - [Seguridad](#seguridad)
-- [Documentación](#documentación)
+- [Documentación y evidencias](#documentación-y-evidencias)
 - [Equipo](#equipo)
 
 ---
@@ -94,6 +95,28 @@ Centraliza la información de apiarios, colmenas, inspecciones, tratamientos, tr
 | **ADMIN** | Administración de la empresa y del sistema. | Acceso a usuarios, auditoría, reportes, inventario y configuración. |
 | **APICULTOR** | Trabajo y registro de actividades en terreno. | Inspecciones, tratamientos y transferencias según permisos asignados. |
 
+## Metodología
+
+El proyecto se gestionó con **Scrum** en cinco sprints de dos semanas, entre el 24-09 y el 02-12-2026, después de una Fase 1 de definición de requerimientos y arquitectura.
+
+| Elemento | Cómo se aplicó |
+|---|---|
+| Roles | Product Owner: Pedro Núñez · Scrum Master: José Ballesteros · Equipo de desarrollo: Pedro Núñez, José Ballesteros y Yarek Larraguibel · Stakeholder: Carlos Vicente Núñez Bustos (Colmenares Tres Pinos) |
+| Ceremonias | Sprint Planning, seguimiento semanal, Sprint Review con el cliente y Retrospectiva en cada sprint |
+| Artefactos | Product Backlog priorizado, Sprint Backlog, Definición de Terminado y de Listo, actas de Sprint Review y retrospectivas |
+| Herramientas | Tablero de Notion por sprint; GitHub con commits convencionales que llevan el ID de la tarea (por ejemplo, `S5-T11`) |
+| Calidad | Pruebas automatizadas en backend y frontend, regresión antes de cada entrega y prueba de aceptación con el cliente |
+
+| Sprint | Fechas | Objetivo |
+|---|---|---|
+| 1 | 24-09 al 07-10 | Acceso por rol, usuarios, apiarios, colmenas y auditoría |
+| 2 | 08-10 al 21-10 | Inspección con marcos y transferencias, tratamientos y stock |
+| 3 | 22-10 al 04-11 | Reglas de marcos, historial, QR y prueba en terreno con el cliente |
+| 4 | 05-11 al 18-11 | Dashboard, alertas, reportes, auditoría, app integrada y producción |
+| 5 | 19-11 al 02-12 | Regresión, manuales, capacitación y prueba de aceptación (aprobada el 27-11-2026) |
+
+Los artefactos de cada sprint están en [`Fase 2/Evidencias Grupales/02_Gestion_Scrum`](Fase%202/Evidencias%20Grupales/02_Gestion_Scrum).
+
 ## Arquitectura
 
 La solución utiliza una API REST compartida por la plataforma web y la aplicación móvil. La app puede almacenar información localmente mientras no hay conexión y sincronizarla posteriormente.
@@ -145,24 +168,20 @@ flowchart TD
 
 ```text
 .
-├── backend/                 # API REST, modelos, servicios y pruebas
-│   ├── app/
-│   ├── alembic/             # Migraciones de base de datos
-│   ├── migrations/          # Scripts SQL complementarios
-│   ├── tests/
-│   ├── Dockerfile
-│   └── requirements.txt
+├── backend/                 # API REST, modelos, servicios, migraciones y pruebas
 ├── frontend/                # Aplicación web React + Vite
-│   ├── src/
-│   ├── tests/
-│   ├── e2e/
-│   ├── Dockerfile
-│   └── nginx.conf
 ├── mobile/                  # Aplicación Expo / React Native
-│   ├── api/
-│   ├── database/
-│   └── sincronizacion/
-├── docs/                    # Documentación del sistema
+├── docs/                    # Contrato de la API para la app móvil
+├── Fase 1/
+│   ├── Evidencias Grupales/        # Requerimientos, historias, arquitectura inicial, backlog, Gantt, RACI, EDT
+│   └── Evidencias Individuales/
+├── Fase 2/
+│   ├── Evidencias Grupales/        # Informe de avance, artefactos Scrum e Informe Final
+│   ├── Evidencias Individuales/    # Diarios 2.1, informes y autoevaluaciones de cada integrante
+│   └── Evidencias Proyecto/
+│       ├── Evidencias de documentacion/      # Arquitectura, pruebas, despliegue, manuales y capacitación
+│       ├── Evidencias de sistema aplicacion/ # Sistema publicado, capturas y guía del código
+│       └── Evidencias de base de datos/      # Modelo entidad-relación, migraciones y respaldo
 ├── compose.yaml
 ├── compose.caddy.yaml
 └── Caddyfile
@@ -301,14 +320,19 @@ El sistema incorpora medidas de seguridad en sus componentes:
 - Backend en contenedor ejecutado con usuario sin privilegios, según la configuración de despliegue.
 - Secretos y credenciales configurados fuera del código fuente.
 
-## Documentación
+## Documentación y evidencias
 
 | Recurso | Contenido |
 |---|---|
-| [`docs/API_MOVIL.md`](docs/API_MOVIL.md) | Integración, autenticación y sincronización móvil, si está presente en la rama. |
-| [`frontend/SEGURIDAD_DEPENDENCIAS.md`](frontend/SEGURIDAD_DEPENDENCIAS.md) | Información de revisión de dependencias, si está presente en la rama. |
-| `/docs` | Documentación interactiva de FastAPI (Swagger), cuando la API está en ejecución. |
-| `/redoc` | Documentación alternativa generada por FastAPI, cuando la API está en ejecución. |
+| [Informe Final](Fase%202/Evidencias%20Grupales/03_Informe_Final) | Informe Final del equipo, con intereses, conclusiones y reflexión de cada integrante en inglés |
+| [Gestión Scrum](Fase%202/Evidencias%20Grupales/02_Gestion_Scrum) | Product Backlog, Sprint Backlog, Definición de Terminado, Carta Gantt, Sprint Reviews y retrospectivas |
+| [Evidencias individuales](Fase%202/Evidencias%20Individuales) | Diarios 2.1, informes individuales y autoevaluaciones de las Fases 1, 2 y 3 |
+| [Documentación técnica](Fase%202/Evidencias%20Proyecto/Evidencias%20de%20documentacion) | Arquitectura v2.0 y diagramas, pruebas y UAT, despliegue, mantenimiento, manuales y capacitación |
+| [Base de datos](Fase%202/Evidencias%20Proyecto/Evidencias%20de%20base%20de%20datos) | Modelo entidad-relación, migraciones y respaldo |
+| [Fase 1](Fase%201) | Requerimientos (StRS, SyRS, SRS), historias de usuario y planificación inicial |
+| [`docs/API_MOVIL.md`](docs/API_MOVIL.md) | Integración, autenticación y sincronización móvil |
+| [`frontend/SEGURIDAD_DEPENDENCIAS.md`](frontend/SEGURIDAD_DEPENDENCIAS.md) | Revisión de dependencias y riesgos aceptados |
+| `/docs` y `/redoc` | Documentación de la API generada por FastAPI, con la API en ejecución |
 
 ## Equipo
 
