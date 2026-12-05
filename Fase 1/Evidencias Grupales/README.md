@@ -15,4 +15,4 @@
 | `DOC-08_Matriz_RACI_v2.0.xlsx` | Responsabilidades por entregable |
 | `DOC-09_EDT_v2.0.png` | Estructura de desglose del trabajo |
 
-Las versiones firmadas por el cliente de StRS, SyRS y SRS se agregan escaneadas en esta carpeta.
+Las versiones firmadas por el cliente y el equipo están junto a cada documento: `StRS_..._firmado.pdf`, `SyRS_..._firmado.pdf` y `SRS_..._firmado.pdf` (validadas el 09-09-2026).

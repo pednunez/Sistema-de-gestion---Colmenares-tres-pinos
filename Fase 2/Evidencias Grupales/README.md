@@ -16,4 +16,4 @@
 | 4 | 05-11 al 18-11 | Dashboard, alertas, reportes, auditoría y producción | 12 de 19 tareas |
 | 5 | 19-11 al 02-12 | Aceptación, manuales, capacitación y cierre | UAT aprobada el 27-11-2026 |
 
-Las actas firmadas por el cliente (Sprint Reviews, acta de avance y acta de aceptación) se conservan en papel y se agregan escaneadas junto a su versión en Word.
+Las actas firmadas por el cliente y el equipo (Sprint Reviews, acta de avance, acta de aceptación y registro de capacitación) están en PDF junto a su versión en Word, con el sufijo `_firmado`.
